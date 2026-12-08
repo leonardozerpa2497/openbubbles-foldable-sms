@@ -11,7 +11,8 @@ HASH=d8e7fc7f7a56d93634b7fe827ae7f2a8be3a39dd29d4a200a81cb7d959c110da
 APK="$REPO/build/app/outputs/apk/alpha/debug/app-alpha-debug.apk"
 die() { echo "build-alpha: $*" >&2; exit 1; }
 [ $# -eq 1 ] && [ -f "$1" ] || die "usage: $0 <stock apk|xapk|$LIB>"
-SRC="$(realpath "$1")"
+SRC="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d" " -f1; }
 
 flutter --version 2>/dev/null | head -1 | grep -q '^Flutter 3\.24\.0 ' || die "put Flutter 3.24.0 on PATH"
 javac -version 2>&1 | grep -q '^javac 21' || die "put JDK 21 on PATH"
@@ -26,7 +27,7 @@ case "$SRC" in
   *.xapk) unzip -p "$SRC" config.arm64_v8a.apk > "$STAGE/split.apk"; unzip -p "$STAGE/split.apk" "$ENTRY" > "$STOCK" ;;
   *) unzip -p "$SRC" "$ENTRY" > "$STOCK" ;;
 esac
-check() { [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$HASH" ] || die "unexpected native library hash in $1"; }
+check() { [ "$(sha "$1")" = "$HASH" ] || die "unexpected native library hash in $1"; }
 check "$STOCK"
 
 cd "$REPO"
@@ -51,4 +52,4 @@ flutter build apk --config-only --flavor alpha --debug --target-platform android
 if unzip -Z1 "$APK" | grep -E '^lib/' | grep -vq '^lib/arm64-v8a/'; then die "unexpected native ABI in APK"; fi
 unzip -p "$APK" "$ENTRY" > "$STAGE/packaged.so"; check "$STAGE/packaged.so"
 "$BT/apksigner" verify "$APK"
-sha256sum "$APK"
+echo "$(sha "$APK")  $APK"
