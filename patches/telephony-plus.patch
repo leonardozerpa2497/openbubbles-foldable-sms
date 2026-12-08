@@ -547,7 +547,7 @@ new file mode 100644
 index 0000000..2de627f
 --- /dev/null
 +++ b/android/src/main/kotlin/com/bluebubbles/telephony_plus/send/SendSms.kt
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,142 @@
 +package com.bluebubbles.telephony_plus.send
 +
 +import android.Manifest
@@ -616,7 +616,9 @@ index 0000000..2de627f
 +            }
 +
 +            val parts = smsManager.divideMessage(message)
-+            val isDefaultSmsApp = Telephony.Sms.getDefaultSmsPackage(appContext) == appContext.packageName
++            // Samsung One UI can report no default SMS package while this app holds the SMS role, so ask
++            // the role first; otherwise sent messages are never written to Android history.
++            val isDefaultSmsApp = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && appContext.getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_SMS) == true) || Telephony.Sms.getDefaultSmsPackage(appContext) == appContext.packageName
 +            val pending = PendingSend(result, Runnable { finish(requestId, SEND_TIMEOUT) }, {
 +                // Android stores successful sends for non-default apps.
 +                if (isDefaultSmsApp) recordSent(appContext, address, message)
