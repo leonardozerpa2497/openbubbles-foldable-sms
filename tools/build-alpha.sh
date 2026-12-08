@@ -54,6 +54,9 @@ if [ $FROM_SOURCE = 1 ]; then
   export CXX_aarch64_linux_android="$TC/bin/aarch64-linux-android$MIN_API-clang++"
   export AR_aarch64_linux_android="$TC/bin/llvm-ar"
   export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+  # vendored OpenSSL's make calls the GNU-prefixed ranlib, which modern NDKs no longer ship
+  mkdir -p "$STAGE/ndk-bin"; ln -s "$TC/bin/llvm-ranlib" "$STAGE/ndk-bin/aarch64-linux-android-ranlib"
+  export PATH="$STAGE/ndk-bin:$PATH" RANLIB_aarch64_linux_android="$TC/bin/llvm-ranlib"
   (cd rust && cargo build --locked --release --target aarch64-linux-android --lib)
   "$TC/bin/llvm-strip" --strip-debug -o "$STOCK" "rust/target/aarch64-linux-android/release/$LIB"
   HASH="$(sha "$STOCK")"
